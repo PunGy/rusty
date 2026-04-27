@@ -20,3 +20,41 @@ export function compose(a: Mat4, b: Mat4): Mat4 {
     ) as Vec4
   ) as Mat4;
 }
+
+export function sub(a: Vec3, b: Vec3): Vec3 {
+  return [
+    a[0] - b[0],
+    a[1] - b[1],
+    a[2] - b[2],
+  ]
+}
+
+export function cross(a: Vec3, b: Vec3): Vec3 {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ]
+}
+
+export function dot(a: Vec3, b: Vec3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+export function normalize([x, y, z]: Vec3): Vec3 {
+  const len = Math.hypot(x, y, z);
+  return [x / len, y / len, z / len];
+}
+
+export function lookAt(eye: Vec3, target: Vec3, up: Vec3): Mat4 {
+  const f = normalize(sub(target, eye));
+  const r = normalize(cross(f, up));
+  const u = cross(r, f)
+
+  return mat(
+    vec4( r[0],  r[1],  r[2], -dot(r, eye)),
+    vec4( u[0],  u[1],  u[2], -dot(u, eye)),
+    vec4(-f[0], -f[1], -f[2],  dot(f, eye)),
+    vec4(    0,     0,     0,            1),
+  )
+}

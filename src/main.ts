@@ -1,5 +1,5 @@
 import './style.css'
-import { compose, mul, vec4, type Vec3 } from './math';
+import { compose, lookAt, mul, vec4, type Vec3 } from './math';
 import { background, clear, line, screen } from './device';
 import { perspective, project, rotationY, translation } from './transformations';
 
@@ -47,12 +47,20 @@ requestAnimationFrame(function tick(t) {
   dz += mode * dt;
   angle += 1 * Math.PI * dt;
 
-  const R = rotationY(angle);
-  const T = translation(0, 0, dz);
-  const P = perspective();
+  const eye: Vec3 = [2 * Math.sin(angle), 1 * Math.sin(angle), 2 * Math.cos(angle)]
+  const target: Vec3 = [0, 0, 0]
+  const upHint: Vec3 = [0, 1, 0]
 
-  const TR = compose(T, R);
-  const M = compose(P, TR);
+  const V = lookAt(eye, target, upHint)
+  const P = perspective();
+  const M = compose(P, V)
+
+  // const R = rotationY(angle);
+  // const T = translation(0, 0, dz);
+  // const P = perspective();
+  //
+  // const TR = compose(T, R);
+  // const M = compose(P, TR);
 
   fs.forEach(f => {
     for (let i = 0; i < f.length; i++) {
