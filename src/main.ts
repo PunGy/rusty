@@ -1,36 +1,36 @@
 import './style.css'
-import { compose, lookAt, mul, vec4, type Vec3 } from './math';
-import { background, clear, line, screen } from './device';
-import { perspective, project, rotationY, translation } from './transformations';
-
-const vs: Array<Vec3> = [
-  [ 0.5,  0.5,  0.5],
-  [-0.5,  0.5,  0.5],
-  [-0.5, -0.5,  0.5],
-  [ 0.5, -0.5,  0.5],
-
-  [ 0.5,  0.5, -0.5],
-  [-0.5,  0.5, -0.5],
-  [-0.5, -0.5, -0.5],
-  [ 0.5, -0.5, -0.5],
-]
-
-const fs: Array<Array<number>> = [
-  [0, 1, 2, 3],
-  [4, 5, 6, 7],
-  [0, 4],
-  [1, 5],
-  [2, 6],
-  [3, 7],
-]
+import { compose, dot, faceCenter, lookAt, mul, normalize, rand, shade, sub, vec4, type Vec2 } from './math';
+import { background, clear, polygon, screen } from './device';
+import { perspective, project } from './transformations';
+import { camera, entities, Entity, scene } from './objects';
+import { initControlPanel } from './control';
 
 let pt = 0;
 let dt = 0;
-
-let dz = 1;
 let angle = 0;
 
-let mode = 1;
+scene.light.spot = normalize([0.5, 0.5, 0.2])
+scene.light.ambient = 0.15
+
+scene.entities.push(Entity.cube([0, 0, 0], [1, 0.1, 1], [100, 100, 100]))
+
+for (let i = 0; i < 9; i++) {
+  const row = i < 3 
+    ? -1
+    : i < 6
+      ? 0
+      : 1
+
+  const gap = 0.4;
+  scene.entities.push(Entity.cube(
+    [((i % 3) - 1) * 0.4, 0.1, row * gap],
+    [0.1, 0.1, 0.1],
+    [rand(0, 255), rand(0, 255), rand(0, 255)],
+  ))
+}
+
+initControlPanel();
+
 requestAnimationFrame(function tick(t) {
   dt = (t - pt) / 1000;
   pt = t;
@@ -38,37 +38,25 @@ requestAnimationFrame(function tick(t) {
   clear();
   background();
 
-  if (dz > 3) {
-    mode = -1;
-  } else if (dz < 1.2) {
-    mode = 1;
-  }
+  angle += 0.5 * Math.PI * dt;
 
-  dz += mode * dt;
-  angle += 1 * Math.PI * dt;
-
-  const eye: Vec3 = [2 * Math.sin(angle), 1 * Math.sin(angle), 2 * Math.cos(angle)]
-  const target: Vec3 = [0, 0, 0]
-  const upHint: Vec3 = [0, 1, 0]
-
+  const { eye, target, upHint } = camera;
   const V = lookAt(eye, target, upHint)
   const P = perspective();
   const M = compose(P, V)
 
-  // const R = rotationY(angle);
-  // const T = translation(0, 0, dz);
-  // const P = perspective();
-  //
-  // const TR = compose(T, R);
-  // const M = compose(P, TR);
+  entities.forEach(entity => {
+    const screenVs: Vec2[] = entity.verticies.map(v => screen(project(mul(M, vec4(...v)))))
 
-  fs.forEach(f => {
-    for (let i = 0; i < f.length; i++) {
-      const a = vs[f[i]];
-      const b = vs[f[(i + 1) % f.length]];
+    entity.faces.forEach(f => {
+      const center = faceCenter(f.indices, entity.verticies);
+      const toCamera = sub(eye, center);
+      if (dot(f.normal, toCamera) < 0) return;
 
-      line(screen(project(mul(M, vec4(...a)))), screen(project(mul(M, vec4(...b)))));
-    }
+      const pts = f.indices.map(i => screenVs[i]);
+      polygon(pts, shade(f.normal, entity.color, scene.light));
+    })
+
   })
 
   requestAnimationFrame(tick);

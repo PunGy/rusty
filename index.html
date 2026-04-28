@@ -7,7 +7,23 @@
     <title>Rusty</title>
   </head>
   <body>
-    <canvas id="world" width="800" height="600"></canvas>
+    <div id="world-container">
+      <canvas id="world" width="800" height="600"></canvas>
+    </div>
+    <aside id="panel">
+      <section class="panel-section">
+        <h2>Camera</h2>
+        <div class="control-group" id="panel-camera"></div>
+      </section>
+      <section class="panel-section">
+        <h2>Light</h2>
+        <div class="control-group" id="panel-light"></div>
+      </section>
+      <section class="panel-section">
+        <h2>Entities</h2>
+        <div class="control-group" id="panel-entities"></div>
+      </section>
+    </aside>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
